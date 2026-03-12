@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Trading Masterclass</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060A0F;
+    --surface: #0D1520;
+    --surface2: #111D2E;
+    --green: #00FF88;
+    --green-dim: #00CC6A;
+    --amber: #FFB800;
+    --red: #FF3B5C;
+    --blue: #4DA6FF;
+    --text: #E0EAF4;
+    --muted: #5C7A99;
+    --border: #1A2E45;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 60px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .ticker-bar {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-bottom: 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+
+  .ticker-item { color: var(--muted); }
+  .ticker-item span { color: var(--green); margin-left: 4px; }
+  .ticker-item .down { color: var(--red); }
+
+  .badge {
+    display: inline-block;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.3);
+    color: var(--green);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(32px, 6vw, 64px);
+    font-weight: 800;
+    line-height: 1.05;
+    margin-bottom: 16px;
+  }
+
+  h1 .line1 { color: var(--text); }
+  h1 .line2 {
+    color: var(--green);
+    text-shadow: 0 0 40px rgba(0,255,136,0.4);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Nav tabs */
+  .nav {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    margin-bottom: 40px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .nav::-webkit-scrollbar { display: none; }
+
+  .nav-btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-btn.active {
+    background: var(--green);
+    color: #000;
+  }
+
+  /* Sections */
+  .section { display: none; animation: fadeUp 0.4s ease both; }
+  .section.active { display: block; }
+
+  /* Module card */
+  .module {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .module:hover { border-color: rgba(0,255,136,0.25); }
+
+  .module-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .module-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    min-width: 28px;
+  }
+
+  .module-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .module-icon {
+    font-size: 18px;
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .module-toggle {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    color: var(--muted);
+    transition: transform 0.3s;
+  }
+
+  .module.open .module-toggle { transform: rotate(45deg); color: var(--green); }
+
+  .module-body {
+    display: none;
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .module.open .module-body { display: block; }
+
+  /* Points */
+  .point-list { list-style: none; padding-top: 16px; }
+
+  .point-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(26,46,69,0.5);
+    font-size: 14px;
+    line-height: 1.6;
+    color: #A8BDD0;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .point-list li:last-child { border-bottom: none; }
+
+  .point-list li::before {
+    content: '▸';
+    color: var(--green);
+    font-size: 12px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .point-list li strong { color: var(--text); }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    margin-left: 8px;
+    vertical-align: middle;
+    letter-spacing: 1px;
+  }
+
+  .tag-pro { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+  .tag-warn { background: rgba(255,184,0,0.12); color: var(--amber); border: 1px solid rgba(255,184,0,0.3); }
+  .tag-hot { background: rgba(255,59,92,0.12); color: var(--red); border: 1px solid rgba(255,59,92,0.3); }
+
+  /* Alert box */
+  .alert {
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    display: flex;
+    gap: 10px;
+  }
+
+  .alert-warn {
+    background: rgba(255,184,0,0.08);
+    border: 1px solid rgba(255,184,0,0.25);
+    color: #C9943A;
+  }
+
+  .alert-green {
+    background: rgba(0,255,136,0.06);
+    border: 1px solid rgba(0,255,136,0.2);
+    color: #4DBF8A;
+  }
+
+  /* Prompt examples */
+  .prompt-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 4px;
+    padding: 14px 18px;
+    margin-top: 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--blue);
+    line-height: 1.8;
+  }
+
+  .prompt-box .label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: 'Syne', sans-serif;
+  }
+
+  /* Framework grid */
+  .framework-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .fw-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+
+  .fw-card .fw-icon { font-size: 24px; margin-bottom: 8px; }
+  .fw-card .fw-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .fw-card .fw-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* Risk meter */
+  .risk-meter {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+
+  .risk-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-bottom: 10px; font-family: 'Space Mono', monospace; }
+  .risk-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 6px; }
+  .risk-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .risk-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
+  .risk-name { color: var(--text); }
+  .risk-val { font-family: 'Space Mono', monospace; font-size: 11px; }
+
+  /* Checklist */
+  .checklist { list-style: none; margin-top: 12px; }
+  .checklist li {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: #A8BDD0;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(26,46,69,0.4);
+    line-height: 1.5;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 1px;
+  }
+  .check-box.checked { background: var(--green); border-color: var(--green); color: #000; }
+
+  /* Keyframes */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* Footer note */
+  .footer-note {
+    text-align: center;
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="ticker-bar">
+      <span class="ticker-item">SPY <span>+1.2%</span></span>
+      <span class="ticker-item">NVDA <span>+3.4%</span></span>
+      <span class="ticker-item">BTC <span>+2.1%</span></span>
+      <span class="ticker-item">AAPL <span class="down">-0.5%</span></span>
+      <span class="ticker-item">AI SIGNAL <span>🟢 BULLISH</span></span>
+    </div>
+    <div class="badge">⚡ AI Trading Masterclass</div>
+    <h1>
+      <div class="line1">Trade Smarter</div>
+      <div class="line2">With AI Intelligence</div>
+    </h1>
+    <p class="subtitle">A complete framework for using AI to analyze markets, news, and signals — and turn them into profitable trades.</p>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="showSection('foundations')">🧠 Foundations</button>
+    <button class="nav-btn" onclick="showSection('ai-tools')">🤖 AI Tools</button>
+    <button class="nav-btn" onclick="showSection('news')">📰 News Analysis</button>
+    <button class="nav-btn" onclick="showSection('strategy')">📈 Strategy</button>
+    <button class="nav-btn" onclick="showSection('risk')">🛡️ Risk</button>
+    <button class="nav-btn" onclick="showSection('checklist')">✅ Checklist</button>
+  </div>
+
+  <!-- SECTION 1: Foundations -->
+  <div class="section active" id="foundations">
+
+    <div class="module open">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">01</span>
+        <span class="module-icon">🧠</span>
+        <span class="module-title">The AI Trader's Mindset</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>AI is your analyst, not your oracle.</strong> It processes data faster than any human — but YOU make the final call.</li>
+          <li><strong>Markets are sentiment engines.</strong> Price moves on fear, greed, and expectations. AI helps you read that sentiment at scale.</li>
+          <li><strong>Edge = Speed + Accuracy.</strong> AI gives you both — you can analyze 1000 headlines in seconds and extract signal from noise.</li>
+          <li><strong>Think in probabilities, not certainties.</strong> No trade is guaranteed. Use AI to stack odds in your favor.</li>
+          <li><strong>The best AI traders are also great risk managers.</strong> Know when NOT to trade — that's where real money is protected.</li>
+        </ul>
+        <div class="alert alert-green">
+          💡 <span>Treat AI like a Bloomberg terminal on steroids — it gives you data and analysis. Your job is pattern recognition and execution.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">02</span>
+        <span class="module-icon">📊</span>
+        <span class="module-title">What Moves Markets — The Big Drivers</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Macro events:</strong> Fed interest rate decisions, CPI inflation data, GDP reports, jobs numbers — these move EVERYTHING.</li>
+          <li><strong>Earnings reports:</strong> A company beats/misses expectations = instant 5–20% moves. AI can predict sentiment pre-earnings.</li>
+          <li><strong>Geopolitical news:</strong> Wars, elections, sanctions — AI can scan global news in real-time to catch these early.</li>
+          <li><strong>Sector rotations:</strong> Money flows from one sector to another. AI spots rotation patterns before they fully materialize.</li>
+          <li><strong>Insider signals:</strong> CEO buybacks, 13F filings, options unusual activity — AI tools can flag these instantly.</li>
+          <li><strong>Social sentiment:</strong> Reddit, Twitter/X, news forums — retail sentiment can trigger massive moves (GME, DOGE history).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">03</span>
+        <span class="module-icon">🔁</span>
+        <span class="module-title">The AI Trading Loop (Your Daily Process)</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <div class="framework-grid">
+          <div class="fw-card">
+            <div class="fw-icon">🌅</div>
+            <div class="fw-title">Pre-Market (6–9AM)</div>
+            <div class="fw-desc">Feed AI overnight news. Ask for macro summary, top movers, sentiment score.</div>
+          </div>
+          <div class="fw-card">
+            <div class="fw-icon">📡</div>
+            <div class="fw-title">Scan & Filter</div>
+            <div class="fw-desc">Use AI screeners + news scanners to find high-probability setups in watchlist.</div>
+          </div>
+          <div class="fw-card">
+            <div class="fw-icon">⚡</div>
+            <div class="fw-title">Execute</div>
+            <div class="fw-desc">Enter trades with pre-set stops/targets. Never improvise in the moment.</div>
+          </div>
+          <div class="fw-card">
+            <div class="fw-icon">📝</div>
+            <div class="fw-title">Post-Market Review</div>
+            <div class="fw-desc">Feed results back to AI. Ask: "What did I miss? What patterns emerged?"</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 2: AI Tools -->
+  <div class="section" id="ai-tools">
+
+    <div class="module open">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">01</span>
+        <span class="module-icon">🤖</span>
+        <span class="module-title">How to Use AI (Like Claude) for Market Research</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Summarize news fast:</strong> Paste a 10-page earnings report → Ask AI to extract key numbers, beats/misses, guidance changes.</li>
+          <li><strong>Sentiment analysis:</strong> Feed 20 headlines about a stock → Ask "Is this bullish, bearish, or neutral? Rate it 1–10."</li>
+          <li><strong>Scenario modeling:</strong> "If Fed raises rates 0.5%, which sectors win/lose? Give me 3 trade ideas."</li>
+          <li><strong>Competitor comparison:</strong> "Compare NVDA vs AMD earnings growth, margins, and AI exposure for next 12 months."</li>
+          <li><strong>Translate jargon:</strong> Fed minutes, 10-K filings, FOMC statements — AI translates complex language into plain English instantly.</li>
+        </ul>
+        <div class="prompt-box">
+          <div class="label">EXAMPLE PROMPT</div>
+          "Here are 15 news headlines about [TICKER] from today. Score the overall sentiment 1–10 (10 = most bullish). List top 3 bullish signals and top 2 risks. What's the likely short-term price direction?"
+        </div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">02</span>
+        <span class="module-icon">🛠️</span>
+        <span class="module-title">Best AI Tools for Traders (2024–2025)</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Claude / ChatGPT:</strong> <span class="tag tag-pro">FREE</span> Deep analysis, news summaries, earnings breakdowns, trade thesis building.</li>
+          <li><strong>Perplexity AI:</strong> <span class="tag tag-pro">FREE</span> Real-time web search + AI summary. Great for breaking news impact analysis.</li>
+          <li><strong>Unusual Whales / Market Chameleon:</strong> <span class="tag tag-warn">PAID</span> Options flow, dark pool data, unusual activity — AI flags big money moves.</li>
+          <li><strong>Sentiment Investor / Stocktwits AI:</strong> Social media sentiment scoring for stocks in real-time.</li>
+          <li><strong>TrendSpider / Trade Ideas:</strong> <span class="tag tag-warn">PAID</span> AI-powered chart pattern recognition, automated alerts, backtesting.</li>
+          <li><strong>Bloomberg Terminal + AI:</strong> <span class="tag tag-hot">PREMIUM</span> Institutional grade — Bloomberg GPT for financial data analysis.</li>
+          <li><strong>Python + OpenAI API:</strong> Build your own news scraper + sentiment scorer for any stock, automated daily.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">03</span>
+        <span class="module-icon">💬</span>
+        <span class="module-title">Power Prompts for Trading Decisions</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Pre-Earnings:</strong> "AAPL reports earnings in 3 days. Analyze analyst expectations, recent iPhone sales data, and macro environment. Bullish or bearish thesis?"</li>
+          <li><strong>News Impact:</strong> "China just announced export restrictions on rare earth metals. Which US stocks win and lose in the next 30 days?"</li>
+          <li><strong>Fed Day:</strong> "The Fed just raised rates by 25bps and signaled pause. Give me top 5 sector plays and why."</li>
+          <li><strong>Earnings Transcript:</strong> "Here's NVDA's earnings call transcript. Extract: tone (confident/cautious), guidance surprises, key risks mentioned, CEO forward-looking statements."</li>
+        </ul>
+        <div class="alert alert-warn">
+          ⚠️ <span>Always verify AI output against primary sources. AI can be wrong or have outdated info. Use it to speed up research, not replace it.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 3: News Analysis -->
+  <div class="section" id="news">
+
+    <div class="module open">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">01</span>
+        <span class="module-icon">📰</span>
+        <span class="module-title">How to Read & Trade the News</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>"Buy the rumor, sell the news"</strong> — Markets price in expectations BEFORE events. When news hits, the move is often already done.</li>
+          <li><strong>Identify the news tier:</strong> Tier 1 (Fed, CPI, Wars) = massive moves. Tier 2 (earnings, upgrades) = medium moves. Tier 3 (opinion pieces) = noise.</li>
+          <li><strong>Speed matters:</strong> First mover advantage is real. AI-powered news terminals (Benzinga, Reuters) can alert you in milliseconds.</li>
+          <li><strong>Context over headline:</strong> A "bad" CPI print can be bullish if it's "less bad" than expected. AI helps read between the lines.</li>
+          <li><strong>Correlate across assets:</strong> Bond yields up → growth stocks down. Oil up → airlines down. AI can map these correlations instantly.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">02</span>
+        <span class="module-icon">🌍</span>
+        <span class="module-title">Global News That Moves US Markets</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>China economic data:</strong> China PMI weak → commodities drop → mining stocks fall. Strong → iron ore, copper, BHP surge.</li>
+          <li><strong>Middle East tensions:</strong> Any escalation → oil spikes → energy stocks jump, airlines fall, consumer stocks drop.</li>
+          <li><strong>European Central Bank (ECB) decisions:</strong> Affects USD strength → inverse relationship with US exporters and gold.</li>
+          <li><strong>Japan Yen carry trade:</strong> When yen strengthens rapidly, global markets sell off (August 2024 crash was this).</li>
+          <li><strong>OPEC meetings:</strong> Oil supply decisions = direct impact on energy sector, inflation outlook, and Fed trajectory.</li>
+        </ul>
+        <div class="prompt-box">
+          <div class="label">GLOBAL NEWS PROMPT</div>
+          "Summarize today's top 5 global macro events. For each, tell me: which US sectors are most impacted, expected direction (bullish/bearish), and confidence level (low/med/high)."
+        </div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">03</span>
+        <span class="module-icon">📡</span>
+        <span class="module-title">Sentiment Scoring — Your AI Superpower</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Quantify sentiment:</strong> Collect 20–50 news pieces on a stock. Ask AI to score: bullish signals, bearish signals, overall score 1–10.</li>
+          <li><strong>Track sentiment shifts:</strong> If a stock that was "8/10 bullish" drops to "4/10" in 48hrs without price moving — that's your early warning.</li>
+          <li><strong>Social vs. institutional sentiment divergence:</strong> Retail hates a stock (Reddit negative) but institutions are buying → contrarian long opportunity.</li>
+          <li><strong>Earnings whisper numbers:</strong> The "whisper" is what traders REALLY expect vs. official consensus. AI can help estimate this from options pricing + sentiment data.</li>
+          <li><strong>Fear & Greed Index:</strong> When extreme fear hits, historically it's a buying opportunity. When extreme greed — be cautious.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 4: Strategy -->
+  <div class="section" id="strategy">
+
+    <div class="module open">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">01</span>
+        <span class="module-icon">📈</span>
+        <span class="module-title">Building Your AI-Enhanced Trade Thesis</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Every trade needs a thesis:</strong> "I'm buying NVDA because AI chip demand is accelerating, earnings beat expectations, and macro tailwinds support tech."</li>
+          <li><strong>3-layer confirmation:</strong> 1) Fundamentals (AI analysis of financials) + 2) Technicals (chart pattern) + 3) Sentiment (news + options flow). All three aligned = high conviction.</li>
+          <li><strong>Catalysts are king:</strong> Identify the EVENT that will move the price. Earnings? Product launch? Regulatory approval? Trade around known catalysts.</li>
+          <li><strong>Time your entry:</strong> AI can analyze historical patterns — stocks often dip 2–3 days before earnings, then rally. Use this data edge.</li>
+          <li><strong>Define exit BEFORE entry:</strong> Set profit target AND stop loss before you buy. Never improvise exits — emotions destroy profits.</li>
+        </ul>
+        <div class="prompt-box">
+          <div class="label">THESIS BUILDER PROMPT</div>
+          "Build a complete trade thesis for going long [TICKER]. Include: fundamental case, key catalysts next 60 days, technical setup, key risks that would invalidate the thesis, suggested entry zone, and price target."
+        </div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">02</span>
+        <span class="module-icon">🎯</span>
+        <span class="module-title">Top AI-Powered Trading Strategies</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>News Momentum:</strong> AI identifies stocks with sudden positive news + increasing volume → buy the breakout. Works best in first 30 mins of market open.</li>
+          <li><strong>Earnings Drift:</strong> Stocks with significant earnings beats often drift higher for 5–10 days post-earnings. AI helps identify which beats are "quality" beats.</li>
+          <li><strong>Sector Rotation:</strong> AI tracks money flows across sectors. When financials are outperforming — rate cuts likely soon. Rotate accordingly.</li>
+          <li><strong>Options Flow Mirroring:</strong> Smart money places large options bets before big moves. AI tools (Unusual Whales) spot these. Follow the big bets.</li>
+          <li><strong>Mean Reversion:</strong> AI identifies stocks that have moved 3+ standard deviations from their average on no major news → fade the move.</li>
+          <li><strong>Macro Pair Trades:</strong> AI identifies two correlated assets — when they diverge unusually, go long the laggard, short the leader.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">03</span>
+        <span class="module-icon">🔮</span>
+        <span class="module-title">Using AI to Predict Market Reactions</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Historical pattern matching:</strong> "Last 5 times CPI came in below expectations, how did SPY react in the next 3 days?" — AI can research this fast.</li>
+          <li><strong>Options implied move:</strong> Options pricing tells you what the market EXPECTS a stock to move on earnings. AI can compare this to historical actual moves.</li>
+          <li><strong>Analyst revision tracking:</strong> When multiple analysts raise price targets in the same week — high conviction signal. AI can aggregate these signals.</li>
+          <li><strong>Insider transaction analysis:</strong> Multiple insiders buying their own stock = strong confidence signal. AI tools like OpenInsider + Claude can analyze patterns.</li>
+          <li><strong>Seasonal patterns:</strong> "January effect," "Sell in May," Q4 tech rallies — AI can validate which seasonal patterns have historically held.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 5: Risk -->
+  <div class="section" id="risk">
+
+    <div class="module open">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">01</span>
+        <span class="module-icon">🛡️</span>
+        <span class="module-title">The Golden Rules of Risk Management</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Never risk more than 1–2% of portfolio per trade.</strong> Even if you're 70% right, bad sizing can wipe you out on the 30% losses.</li>
+          <li><strong>Always use stop losses.</strong> Decide your max loss BEFORE entering. If stock hits that level — exit. No hoping, no waiting.</li>
+          <li><strong>Position sizing > stock picking.</strong> A great stock pick with bad sizing loses money. Average pick with great sizing makes money.</li>
+          <li><strong>Diversify across uncorrelated assets.</strong> Don't hold 10 AI stocks. If AI theme collapses, you're wiped. AI can help you find truly uncorrelated positions.</li>
+          <li><strong>Cash is a position.</strong> When AI signals are unclear or conflicting — do nothing. Sitting in cash and waiting for clarity is a valid strategy.</li>
+        </ul>
+
+        <div class="risk-meter">
+          <div class="risk-label">POSITION RISK GUIDE</div>
+          <div class="risk-row">
+            <span class="risk-name">High Conviction Trade</span>
+            <span class="risk-val" style="color:var(--green)">1.5–2%</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:70%; background: var(--green);"></div></div>
+
+          <div class="risk-row">
+            <span class="risk-name">Medium Conviction</span>
+            <span class="risk-val" style="color:var(--amber)">0.75–1%</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:45%; background: var(--amber);"></div></div>
+
+          <div class="risk-row">
+            <span class="risk-name">Speculative / Lottery</span>
+            <span class="risk-val" style="color:var(--red)">0.25–0.5%</span>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:20%; background: var(--red);"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">02</span>
+        <span class="module-icon">⚠️</span>
+        <span class="module-title">When AI Gets It Wrong — Red Flags</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>AI hallucinates:</strong> It can confidently give wrong numbers or outdated data. Always verify key figures from primary sources (SEC filings, earnings releases).</li>
+          <li><strong>Sentiment ≠ Price:</strong> A stock can have 9/10 bullish sentiment and still drop 20%. News was already priced in. Don't chase sentiment alone.</li>
+          <li><strong>Black swan blindness:</strong> AI models trained on historical data can't predict truly unprecedented events (COVID, 2008). Always hedge for tail risk.</li>
+          <li><strong>Confirmation bias trap:</strong> Don't only feed AI information that supports your existing thesis. Actively ask: "What's the bear case? What am I missing?"</li>
+          <li><strong>Liquidity risk:</strong> AI might suggest small-cap stocks where you can't exit easily. Always check average daily volume before entering.</li>
+        </ul>
+        <div class="alert alert-warn">
+          ⚠️ <span>The most dangerous phrase in trading: "The AI says it's a sure thing." No trade is a sure thing. Size accordingly and always protect your downside.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 6: Checklist -->
+  <div class="section" id="checklist">
+    <div class="module open">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">✅</span>
+        <span class="module-icon">📋</span>
+        <span class="module-title">Pre-Trade AI Checklist — Click to Check Off</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="checklist" id="checklist">
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Macro check:</strong> Fed meetings, CPI, major economic data this week? AI summarized?</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>News scan:</strong> Any breaking news for this stock/sector in last 24–48 hours?</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Sentiment score:</strong> Fed AI to rate news sentiment 1–10. Above 6 for longs, below 4 for shorts.</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Earnings calendar:</strong> Are earnings within 2 weeks? Account for elevated risk and implied move.</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Trade thesis:</strong> Can I clearly state WHY I'm entering this trade in 2 sentences?</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Stop loss set:</strong> Where does my thesis get invalidated? That's my stop.</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Position size:</strong> Is this trade risking less than 2% of my total portfolio?</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Bear case:</strong> I asked AI "What's the bear case?" and I understand the risks.</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Options flow:</strong> Any unusual options activity suggesting smart money positioning?</span></li>
+          <li><div class="check-box" onclick="toggleCheck(this)"></div><span><strong>Exit plan:</strong> Profit target defined. I will not move my stop loss to avoid a loss.</span></li>
+        </ul>
+        <div id="checklist-score" style="margin-top:16px; font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); text-align:center;"></div>
+      </div>
+    </div>
+
+    <div class="module">
+      <div class="module-header" onclick="toggleModule(this)">
+        <span class="module-num">🎓</span>
+        <span class="module-icon">🚀</span>
+        <span class="module-title">Your 30-Day AI Trading Accelerator Plan</span>
+        <span class="module-toggle">+</span>
+      </div>
+      <div class="module-body">
+        <ul class="point-list">
+          <li><strong>Week 1 — Observe:</strong> Don't trade. Feed AI 10 news events daily. Ask for impact analysis. Compare AI predictions to actual market moves. Build pattern recognition.</li>
+          <li><strong>Week 2 — Paper trade:</strong> Make simulated trades based on AI analysis. Track what works. Score your sentiment model accuracy.</li>
+          <li><strong>Week 3 — Small real trades:</strong> Enter real positions at 25% of intended size. Execute the checklist on every single trade. No exceptions.</li>
+          <li><strong>Week 4 — Refine your edge:</strong> Review all trades with AI. "Here are my 10 trades this week. What patterns led to winners vs losers?" Find your personal edge.</li>
+          <li><strong>Ongoing — Build your system:</strong> Document your best setups. Automate news scanning. Create your personal AI prompt library. Compound your edge over time.</li>
+        </ul>
+        <div class="alert alert-green">
+          🎯 <span>The goal is not to be right on every trade. The goal is to have your winners be bigger than your losers, consistently. AI helps you find more quality setups and exit mistakes faster.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span class="live-dot"></span> AI Trading Masterclass · For educational purposes only<br>
+    Trading involves significant risk. Past performance ≠ future results. Always do your own due diligence.
+  </div>
+
+</div>
+
+<script>
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+    // Open first module in section
+    const firstModule = document.getElementById(id).querySelector('.module');
+    if (firstModule && !firstModule.classList.contains('open')) {
+      firstModule.classList.add('open');
+    }
+  }
+
+  function toggleModule(header) {
+    header.parentElement.classList.toggle('open');
+  }
+
+  function toggleCheck(box) {
+    box.classList.toggle('checked');
+    box.textContent = box.classList.contains('checked') ? '✓' : '';
+    updateScore();
+  }
+
+  function updateScore() {
+    const total = document.querySelectorAll('.check-box').length;
+    const checked = document.querySelectorAll('.check-box.checked').length;
+    const el = document.getElementById('checklist-score');
+    if (checked === total) {
+      el.innerHTML = `<span style="color:var(--green)">✓ ALL ${total} CHECKS COMPLETE — HIGH CONVICTION. PROCEED.</span>`;
+    } else if (checked >= 7) {
+      el.innerHTML = `<span style="color:var(--amber)">${checked}/${total} checks done — Review the remaining items before entering.</span>`;
+    } else {
+      el.innerHTML = `<span style="color:var(--muted)">${checked}/${total} checks done — Complete the checklist before trading.</span>`;
+    }
+  }
+</script>
+</body>
+</html>
